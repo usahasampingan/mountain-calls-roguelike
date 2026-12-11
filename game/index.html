@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>When the Mountain Calls — an ASCII roguelike</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0b0e13; color: #d7dae0; font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+  #app { width: 1280px; margin: 0 auto; padding: 8px 12px 4px; box-sizing: border-box; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #3a4356; padding-bottom: 4px; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: 1px; color: #f2c14e; }
+  header h1 small { color: #9aa3b2; font-size: 13px; letter-spacing: 0; }
+  #title-seed { font-size: 14px; color: #8fd3ff; font-weight: bold; }
+  #banner { display: none; margin: 6px 0 0; padding: 5px 10px; background: #4a2c00; color: #ffd27a; font-size: 14px; font-weight: bold; border: 1px solid #f2c14e; }
+  #layout { display: flex; gap: 12px; margin-top: 8px; }
+  #mapwrap { position: relative; flex: 0 0 auto; }
+  #map { margin: 0; font-size: 15px; line-height: 17px; letter-spacing: 0; background: #05070a; border: 1px solid #3a4356; padding: 4px 6px; }
+  #hud { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.45; }
+  #hud .panel { border: 1px solid #3a4356; background: #10141c; padding: 7px 10px; margin-bottom: 8px; overflow: hidden; }
+  #hud .label { color: #8fd3ff; font-size: 11px; letter-spacing: 1px; }
+  #h-region { font-size: 16px; font-weight: bold; color: #f2c14e; }
+  #h-quest { font-weight: bold; color: #a8e6a1; }
+  #h-clue { color: #ffd27a; }
+  #h-gear { color: #8fd3ff; }
+  #h-hp { font-weight: bold; color: #ff9d9d; }
+  #h-turns { color: #9aa3b2; }
+  #h-log { min-height: 112px; color: #c9cdd6; }
+  #h-log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer { border-top: 2px solid #3a4356; margin-top: 6px; padding-top: 4px; font-size: 12px; color: #9aa3b2; }
+  footer .credit { color: #6b7484; }
+  /* map colours */
+  .c-wall { color: #6b5d4f; }
+  .c-floor { color: #5a6474; }
+  .c-dark { color: #232a36; }
+  .c-chasm { color: #4d7ea8; font-weight: bold; }
+  .c-ice { color: #9fd8e8; }
+  .c-wind { color: #c9d6ff; font-weight: bold; }
+  .c-rubble { color: #b07840; font-weight: bold; }
+  .c-void { color: #0b0e13; }
+  .c-player { color: #ffe14d; font-weight: bold; background: #3a2f00; }
+  .c-foe { color: #ff6b6b; font-weight: bold; }
+  .c-gear { color: #7ee0c3; font-weight: bold; }
+  .c-quest { color: #ffd700; font-weight: bold; background: #3a2f00; }
+  .c-label { color: #8fd3ff; font-weight: bold; }
+  /* overlays */
+  .overlay { display: none; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 560px; background: #10141c; border: 2px solid #f2c14e; padding: 14px 18px; font-size: 15px; line-height: 1.5; box-shadow: 0 0 0 6px rgba(0,0,0,0.55); z-index: 5; }
+  .overlay h2 { margin: 0 0 6px; font-size: 19px; color: #f2c14e; }
+  #e-stats { color: #ff9d9d; font-weight: bold; margin-bottom: 6px; }
+  #e-lines { color: #c9cdd6; margin-bottom: 8px; }
+  #e-choices div { margin: 2px 0; }
+  #e-choices b { color: #8fd3ff; }
+  #o-title.o-won { color: #a8e6a1; }
+  #o-title.o-dead { color: #ff6b6b; }
+  #o-text { margin-bottom: 8px; }
+  #o-stats div { color: #c9cdd6; }
+  #o-hint { margin-top: 8px; color: #8fd3ff; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>WHEN THE MOUNTAIN CALLS <small>— an ASCII roguelike · nine regions, one @, one quest</small></h1>
+    <span id="title-seed">SEED 1</span>
+  </header>
+  <div id="banner"></div>
+  <div id="layout">
+    <div id="mapwrap">
+      <pre id="map" aria-label="Mountain pass map"></pre>
+      <div id="encounter" class="overlay" role="dialog" aria-label="Encounter">
+        <h2 id="e-title">ENCOUNTER</h2>
+        <div id="e-stats"></div>
+        <div id="e-lines"></div>
+        <div id="e-choices"></div>
+      </div>
+      <div id="outcome" class="overlay" role="dialog" aria-label="Run outcome">
+        <h2 id="o-title"></h2>
+        <div id="o-text"></div>
+        <div id="o-stats"></div>
+        <div id="o-hint"></div>
+      </div>
+    </div>
+    <div id="hud">
+      <div class="panel"><div class="label">WHERE YOU ARE</div><div id="h-region"></div></div>
+      <div class="panel"><div class="label">QUEST</div><div id="h-quest"></div><div id="h-clue"></div></div>
+      <div class="panel"><div class="label">GEAR — WHAT OPENS THE WAY</div><div id="h-gear"></div></div>
+      <div class="panel"><div class="label">YOU</div><div id="h-hp"></div><div id="h-turns"></div></div>
+      <div class="panel"><div class="label">THE PASS SPEAKS</div><div id="h-log"></div></div>
+    </div>
+  </div>
+  <footer>
+    <div>Move: arrows / WASD / HJKL — one key, one turn · wait: . or Space · eat rations: E · in a fight: 1 Fight · 2 Sneak · 3 Gear · 4 Retreat</div>
+    <div class="credit">An original game — all ASCII drawn in code, no borrowed art, no outside assets. MIT licensed. Entered on make.fun.</div>
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
